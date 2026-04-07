@@ -22,14 +22,14 @@ const Login = () => {
     try {
       // Buscar usuario por email o username
       let userData = null;
-      
+
       // Primero intentar buscar por email
       const emailQuery = query(
         collection(db, "users"),
         where("email", "==", emailOrUsername)
       );
       const emailSnapshot = await getDocs(emailQuery);
-      
+
       if (!emailSnapshot.empty) {
         userData = emailSnapshot.docs[0].data();
       } else {
@@ -39,7 +39,7 @@ const Login = () => {
           where("usuario", "==", emailOrUsername)
         );
         const usernameSnapshot = await getDocs(usernameQuery);
-        
+
         if (!usernameSnapshot.empty) {
           userData = usernameSnapshot.docs[0].data();
         } else {
@@ -48,14 +48,14 @@ const Login = () => {
           return;
         }
       }
-      
+
       // Autenticar con Firebase
       const userCredential = await signInWithEmailAndPassword(
         auth,
         userData.email,
         password
       );
-      
+
       // Verificar rol y redirigir
       if (userData.rol === "admin" || userData.rol === "visor") {
         navigate("/admin");
@@ -78,13 +78,13 @@ const Login = () => {
 
   return (
     <div className="login-container">
-          <img
-            src="/logo-beti-jai.png"
-            alt="Logo Beti Jai"
-            className="login-logo"
-          />
+      <img
+        src="/logo-beti-jai.png"
+        alt="Logo Beti Jai"
+        className="login-logo"
+      />
       <div className="login-box">
-        <h1 className="login-title">Pier Descuentos</h1>
+        <h1 className="login-title">LV STEIGEN</h1>
         <form onSubmit={handleLogin} className="login-form">
           <div className="form-group">
             <label htmlFor="emailOrUsername">Email o Usuario</label>
