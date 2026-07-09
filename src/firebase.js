@@ -29,4 +29,17 @@ export const secondaryAuth = getAuth(secondaryApp);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 
+// --- Catálogo de imágenes de platos (proyecto Firebase compartido entre clientes del template) ---
+const catalogConfig = {
+  apiKey: import.meta.env.VITE_CATALOGO_API_KEY,
+  authDomain: import.meta.env.VITE_CATALOGO_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_CATALOGO_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_CATALOGO_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_CATALOGO_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_CATALOGO_APP_ID
+};
+const catalogApp = initializeApp(catalogConfig, "catalogo");
+export const catalogDb = getFirestore(catalogApp);
+export const catalogStorage = getStorage(catalogApp);
+
 export { app };

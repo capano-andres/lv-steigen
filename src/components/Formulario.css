@@ -700,4 +700,100 @@
     margin: 0 auto;
   }
 }
-*/ 
+*/
+
+/* === Imagen de plato: tooltip al hover + lightbox === */
+.has-img-tooltip {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+  text-decoration: underline dotted rgba(255, 160, 0, 0.5);
+  text-underline-offset: 3px;
+}
+.has-img-tooltip::after {
+  content: "🖼️";
+  font-size: 0.95em;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.menu-img-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  background: #1a1a18;
+  border: 2px solid #FFA000;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  width: 220px;
+}
+.menu-img-tooltip img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+}
+.menu-img-tooltip::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-top: 7px solid #FFA000;
+}
+.has-img-tooltip:hover .menu-img-tooltip {
+  display: block;
+  animation: tooltipFadeIn 0.18s ease;
+}
+@keyframes tooltipFadeIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(4px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.88);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: lightboxFadeIn 0.18s ease;
+  cursor: zoom-out;
+}
+@keyframes lightboxFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.lightbox-img {
+  max-width: 90vw;
+  max-height: 88vh;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 16px 64px rgba(0, 0, 0, 0.8);
+  cursor: default;
+}
+.lightbox-close {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  background: rgba(255, 160, 0, 0.15);
+  border: 1px solid #FFA000;
+  color: #FFA000;
+  font-size: 1.4rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  z-index: 1001;
+}
+.lightbox-close:hover { background: #FFA000; color: #111; }
+@media (max-width: 600px) {
+  .menu-img-tooltip { width: 150px; }
+  .menu-img-tooltip img { height: 110px; }
+} 

@@ -5,9 +5,26 @@ import { getAuth, signOut } from "firebase/auth";
 import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, where, deleteDoc, addDoc, serverTimestamp } from "firebase/firestore";
 import Modal from './Modal';
 import Spinner from './Spinner';
+import { catalogDb } from '../firebase';
+import { normalizarTexto, buscarPorTextoNormalizado } from '../utils/textoPlato';
 import "./Formulario.css";
 
 const diasSemana = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+
+const buscarImagenPlato = (mapaImagenes, texto) => buscarPorTextoNormalizado(mapaImagenes, texto)?.[1]?.url || null;
+
+const renderTextoConImagen = (mapaImagenes, texto) => {
+  const imgUrl = buscarImagenPlato(mapaImagenes, texto);
+  if (!imgUrl) return texto;
+  return (
+    <span className="menu-item-desc-wrap has-img-tooltip" data-lightbox-url={imgUrl}>
+      {texto}
+      <span className="menu-img-tooltip">
+        <img src={imgUrl} alt={texto} loading="lazy" onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }} />
+      </span>
+    </span>
+  );
+};
 
 const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
   const [data, setData] = useState({
@@ -32,6 +49,8 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
   const [diasTardios, setDiasTardios] = useState({});
   const [opcionesMenuConfig, setOpcionesMenuConfig] = useState(null);
   const [menuStructure, setMenuStructure] = useState(null);
+  const [textoImagenes, setTextoImagenes] = useState({});
+  const [lightboxImg, setLightboxImg] = useState(null);
   const auth = getAuth();
   const db = getFirestore();
   const navigate = useNavigate();
@@ -325,7 +344,18 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
         if (menuDoc.exists()) {
           const menuData = menuDoc.data();
           // console.log("Menú cargado:", menuData);
-          
+
+          // Cargar el catálogo de imágenes de platos (app de catálogo compartida entre clientes)
+          let textoImagenesData = {};
+          try {
+            const catalogoSnap = await getDoc(doc(catalogDb, 'config', 'textoImagenes'));
+            if (catalogoSnap.exists()) textoImagenesData = catalogoSnap.data();
+          } catch (imgError) {
+            console.error('Error al cargar el catálogo de imágenes:', imgError);
+            // No bloqueante: el menú se muestra igual, solo sin tooltips de imagen
+          }
+          setTextoImagenes(textoImagenesData);
+
           const menuFormateado = {
             LUNES: menuData.dias.lunes?.esFeriado ? (
               <div className="menu-opcion-feriado">
@@ -349,7 +379,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="sandwich-miga">
                           <h4>Sandwich de Miga</h4>
-                          <p>{value.tipo} ({value.cantidad} triángulos)</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.tipo)} ({value.cantidad} triángulos)</p>
                         </div>
                       );
                     }
@@ -357,7 +387,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="ensalada">
                           <h4>Ensalada</h4>
-                          <p>{value.ensalada1}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.ensalada1)}</p>
                         </div>
                       );
                     }
@@ -365,14 +395,14 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="postre">
                           <h4>Postre</h4>
-                          <p>{value}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                         </div>
                       );
                     }
                     return (
                       <div key={key} className="menu-item">
                         <h4>{key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ')}</h4>
-                        <p>{value}</p>
+                        <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                       </div>
                     );
                   })}
@@ -400,7 +430,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="sandwich-miga">
                           <h4>Sandwich de Miga</h4>
-                          <p>{value.tipo} ({value.cantidad} triángulos)</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.tipo)} ({value.cantidad} triángulos)</p>
                         </div>
                       );
                     }
@@ -408,7 +438,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="ensalada">
                           <h4>Ensalada</h4>
-                          <p>{value.ensalada1}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.ensalada1)}</p>
                         </div>
                       );
                     }
@@ -416,14 +446,14 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="postre">
                           <h4>Postre</h4>
-                          <p>{value}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                         </div>
                       );
                     }
                     return (
                       <div key={key} className="menu-item">
                         <h4>{key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ')}</h4>
-                        <p>{value}</p>
+                        <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                       </div>
                     );
                   })}
@@ -451,7 +481,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="sandwich-miga">
                           <h4>Sandwich de Miga</h4>
-                          <p>{value.tipo} ({value.cantidad} triángulos)</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.tipo)} ({value.cantidad} triángulos)</p>
                         </div>
                       );
                     }
@@ -459,7 +489,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="ensalada">
                           <h4>Ensalada</h4>
-                          <p>{value.ensalada1}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.ensalada1)}</p>
                         </div>
                       );
                     }
@@ -467,14 +497,14 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="postre">
                           <h4>Postre</h4>
-                          <p>{value}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                         </div>
                       );
                     }
                     return (
                       <div key={key} className="menu-item">
                         <h4>{key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ')}</h4>
-                        <p>{value}</p>
+                        <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                       </div>
                     );
                   })}
@@ -502,7 +532,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="sandwich-miga">
                           <h4>Sandwich de Miga</h4>
-                          <p>{value.tipo} ({value.cantidad} triángulos)</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.tipo)} ({value.cantidad} triángulos)</p>
                         </div>
                       );
                     }
@@ -510,7 +540,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="ensalada">
                           <h4>Ensalada</h4>
-                          <p>{value.ensalada1}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.ensalada1)}</p>
                         </div>
                       );
                     }
@@ -518,14 +548,14 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="postre">
                           <h4>Postre</h4>
-                          <p>{value}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                         </div>
                       );
                     }
                     return (
                       <div key={key} className="menu-item">
                         <h4>{key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ')}</h4>
-                        <p>{value}</p>
+                        <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                       </div>
                     );
                   })}
@@ -553,7 +583,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="sandwich-miga">
                           <h4>Sandwich de Miga</h4>
-                          <p>{value.tipo} ({value.cantidad} triángulos)</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.tipo)} ({value.cantidad} triángulos)</p>
                         </div>
                       );
                     }
@@ -561,7 +591,7 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="ensalada">
                           <h4>Ensalada</h4>
-                          <p>{value.ensalada1}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value.ensalada1)}</p>
                         </div>
                       );
                     }
@@ -569,14 +599,14 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
                       return (
                         <div key={key} className="postre">
                           <h4>Postre</h4>
-                          <p>{value}</p>
+                          <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                         </div>
                       );
                     }
                     return (
                       <div key={key} className="menu-item">
                         <h4>{key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ')}</h4>
-                        <p>{value}</p>
+                        <p>{renderTextoConImagen(textoImagenesData, value)}</p>
                       </div>
                     );
                   })}
@@ -646,6 +676,20 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
 
     loadInitialData();
   }, [auth, db, readOnly, tipo]);
+
+  useEffect(() => {
+    const handleClick = (e) => {
+      const target = e.target.closest('[data-lightbox-url]');
+      if (target) setLightboxImg(target.getAttribute('data-lightbox-url'));
+    };
+    const handleKeyDown = (e) => { if (e.key === 'Escape') setLightboxImg(null); };
+    document.addEventListener('click', handleClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     // Calcular el precio total cuando cambian los datos
@@ -1676,6 +1720,12 @@ const Formulario = ({ readOnly = false, tipo = 'actual' }) => {
             )
           )}
         </>
+      )}
+      {lightboxImg && (
+        <div className="lightbox-overlay" onClick={() => setLightboxImg(null)}>
+          <button className="lightbox-close" onClick={() => setLightboxImg(null)}>✕</button>
+          <img src={lightboxImg} alt="Plato" className="lightbox-img" onClick={(e) => e.stopPropagation()} />
+        </div>
       )}
     </div>
   );
