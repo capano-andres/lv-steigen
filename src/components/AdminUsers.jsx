@@ -9,7 +9,7 @@ import "./AdminUsers.css";
 // Flag global para pausar listeners durante creación de usuarios
 window.isCreatingUser = false;
 
-const AdminUsers = ({ mode = "view" }) => {
+const AdminUsers = ({ mode = "view", canResetPassword = false }) => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -34,6 +34,7 @@ const AdminUsers = ({ mode = "view" }) => {
   const [editingUsername, setEditingUsername] = useState(null); // userId being edited
   const [editUsernameValue, setEditUsernameValue] = useState('');
   const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const [resettingUserId, setResettingUserId] = useState(null);
   
   useEffect(() => {
     fetchUsers();
@@ -241,6 +242,69 @@ const AdminUsers = ({ mode = "view" }) => {
     }
   };
 
+  const closeModal = () => setModal({ isOpen: false, title: '', message: '', type: 'info' });
+
+  const handleResetPassword = (user) => {
+    if (!user.usuario) {
+      setModal({
+        isOpen: true,
+        title: 'Error',
+        message: 'Este usuario no tiene nombre de usuario definido. Asignale uno antes de restablecer la contraseña.',
+        type: 'error'
+      });
+      return;
+    }
+
+    setModal({
+      isOpen: true,
+      title: 'Restablecer contraseña',
+      message: `¿Restablecer la contraseña de ${user.nombre || ''} ${user.apellido || ''} (${user.usuario})?\n\nLa nueva contraseña será: ${user.usuario}2026`,
+      type: 'warning',
+      actions: [
+        { label: 'Cancelar', type: 'secondary', onClick: closeModal },
+        { label: 'Restablecer', type: 'danger', onClick: () => confirmarResetPassword(user) }
+      ]
+    });
+  };
+
+  const confirmarResetPassword = async (user) => {
+    closeModal();
+    setResettingUserId(user.id);
+
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const resp = await fetch('/api/reset-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ uid: user.id })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.error || `Error ${resp.status}`);
+      }
+
+      setModal({
+        isOpen: true,
+        title: 'Contraseña restablecida',
+        message: `Listo. ${user.nombre || user.usuario} ya puede ingresar con:\n\nUsuario: ${data.usuario}\nContraseña: ${data.password}\n\nRecomendale que la cambie desde su perfil.`,
+        type: 'success'
+      });
+    } catch (error) {
+      console.error('Error al restablecer contraseña:', error);
+      setModal({
+        isOpen: true,
+        title: 'Error',
+        message: 'No se pudo restablecer la contraseña: ' + error.message,
+        type: 'error'
+      });
+    } finally {
+      setResettingUserId(null);
+    }
+  };
+
   const handleEditUser = async (userId, currentBonificacion) => {
     setIsEditingUser(true);
     setEditingUserId(userId);
@@ -431,6 +495,16 @@ const AdminUsers = ({ mode = "view" }) => {
                 >
                   {isDeletingUser ? 'Eliminando...' : 'Eliminar Usuario'}
                 </button>
+                {canResetPassword && (
+                  <button
+                    className="reset-password-button"
+                    onClick={() => handleResetPassword(user)}
+                    disabled={resettingUserId !== null || user.rol === 'admin' || user.rol === 'visor'}
+                    title={user.rol === 'visor' ? 'No se puede restablecer la contraseña de un visor' : undefined}
+                  >
+                    {resettingUserId === user.id ? 'Restableciendo...' : 'Restablecer Contraseña'}
+                  </button>
+                )}
               </div>
             </div>
           ))}
